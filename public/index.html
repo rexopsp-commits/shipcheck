@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShipCheck — Pre-Launch QA for Vibe-Coded Apps</title>
+  <style>
+    :root { --bg:#09090b; --card:#18181b; --border:#27272a; --text:#f4f4f5; --muted:#a1a1aa; --emerald:#10b981; --amber:#f59e0b; --rose:#f43f5e; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+    header { text-align:center; margin-bottom: 32px; }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#10b98120; color:var(--emerald); font-size:12px; font-weight:600; margin-bottom:10px; }
+    h1 { margin:0 0 10px; font-size: 36px; letter-spacing:-0.02em; }
+    p.lead { margin:0; color:var(--muted); font-size:16px; }
+    form.bar { display:flex; gap:10px; margin: 28px 0; }
+    input[type="url"] { flex:1; padding:14px 16px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:15px; outline:none; }
+    input[type="url"]:focus { border-color: var(--emerald); }
+    button { padding:14px 22px; border-radius:10px; border:none; background:var(--emerald); color:#052e16; font-weight:700; font-size:15px; cursor:pointer; }
+    button:disabled { opacity:0.6; cursor:wait; }
+    .hidden { display:none; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+    .score-row { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .score-num { font-size:44px; font-weight:800; color:var(--emerald); }
+    .pills { display:flex; gap:8px; flex-wrap:wrap; }
+    .pill { padding:4px 10px; border-radius:8px; font-size:13px; font-weight:600; background:#27272a; }
+    .pill.crit { color:var(--rose); background:#f43f5e1a; }
+    .pill.warn { color:var(--amber); background:#f59e0b1a; }
+    .pill.pass { color:var(--emerald); background:#10b9811a; }
+    .issue { padding:12px 14px; border-radius:10px; border:1px solid var(--border); margin-top:10px; }
+    .issue.critical { border-left:4px solid var(--rose); }
+    .issue.warning { border-left:4px solid var(--amber); }
+    pre { background:#09090b; border:1px solid var(--border); padding:14px; border-radius:10px; overflow:auto; font-size:13px; white-space:pre-wrap; }
+    .btn-sm { padding:8px 14px; font-size:13px; border-radius:8px; }
+    .err { color:var(--rose); margin-top:8px; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">Zero-Setup Launch QA</span>
+      <h1>ShipCheck</h1>
+      <p class="lead">Paste your vibe-coded web app URL. Get an instant 8-point launch audit + copy-paste AI Fix Prompt.</p>
+    </header>
+
+    <form id="auditForm" class="bar">
+      <input id="urlInput" type="url" required placeholder="https://your-app.com" />
+      <button id="submitBtn" type="submit">Run Audit</button>
+    </form>
+    <div id="errBox" class="err hidden"></div>
+
+    <div id="results" class="hidden">
+      <div class="card score-row">
+        <div>
+          <div class="score-num" id="scoreNum">--</div>
+          <div id="scoreUrl" style="color:var(--muted); font-size:13px;"></div>
+        </div>
+        <div class="pills">
+          <span class="pill crit" id="critCount">0 Critical</span>
+          <span class="pill warn" id="warnCount">0 Warnings</span>
+          <span class="pill pass" id="passCount">0 Passed</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="score-row">
+          <strong>AI Fix Prompt (Paste into Cursor / Antigravity)</strong>
+          <button id="copyPromptBtn" type="button" class="btn-sm">Copy Prompt</button>
+        </div>
+        <pre id="promptBox"></pre>
+      </div>
+
+      <div class="card">
+        <strong>Detected Issues</strong>
+        <div id="issuesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('auditForm');
+    const urlInput = document.getElementById('urlInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const errBox = document.getElementById('errBox');
+    const results = document.getElementById('results');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Auditing...';
+      try {
+        const res = await fetch('/api/audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: urlInput.value.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Audit failed');
+
+        document.getElementById('scoreNum').textContent = `${data.score}/100 (${data.grade})`;
+        document.getElementById('scoreUrl').textContent = `${data.url} • ${data.ttfbMs} ms`;
+        document.getElementById('critCount').textContent = `${data.summary.critical} Critical`;
+        document.getElementById('warnCount').textContent = `${data.summary.warning} Warnings`;
+        document.getElementById('passCount').textContent = `${data.summary.passed} Passed`;
+        document.getElementById('promptBox').textContent = data.aiFixPrompt;
+
+        const list = document.getElementById('issuesList');
+        list.innerHTML = '';
+        if (!data.issues.length) {
+          list.innerHTML = '<p style="color:var(--emerald); margin-top:10px;">No issues detected. Ready to ship!</p>';
+        } else {
+          data.issues.forEach((iss) => {
+            const div = document.createElement('div');
+            div.className = `issue ${iss.severity}`;
+            div.innerHTML = `<strong>[${iss.category}] ${iss.title}</strong><div style="color:var(--muted); font-size:13px;">${iss.detail}</div>`;
+            list.appendChild(div);
+          });
+        }
+        results.classList.remove('hidden');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Run Audit';
+      }
+    });
+
+    document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('promptBox').textContent);
+      document.getElementById('copyPromptBtn').textContent = 'Copied!';
+      setTimeout(() => (document.getElementById('copyPromptBtn').textContent = 'Copy Prompt'), 1500);
+    });
+  </script>
+</body>
+</html>

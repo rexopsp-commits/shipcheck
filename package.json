@@ -1,0 +1,13 @@
+{
+  "name": "shipcheck",
+  "version": "1.0.0",
+  "description": "Pre-launch automated QA & AI-fix-prompt auditor for vibe-coded web apps.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
