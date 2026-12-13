@@ -3,7 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ShipCheck — Pre-Launch QA for Vibe-Coded Apps</title>
+  <title>ShipCheck — Pre-Launch QA &amp; GEO Auditor</title>
+  <meta name="description" content="Paste your web app URL for an instant SEO, Security, and AI-Search (GEO / llms.txt) launch audit plus a copy-paste AI Fix Prompt." />
+  <meta property="og:title" content="ShipCheck — Pre-Launch QA &amp; GEO Auditor" />
+  <meta property="og:description" content="Instant 9-point launch &amp; AI-Search readiness audit with auto-generated /llms.txt and AI Fix Prompt." />
+  <meta property="og:image" content="https://shipcheck-5mr3.onrender.com/og.png" />
+  <link rel="canonical" href="https://shipcheck-5mr3.onrender.com/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "ShipCheck",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "url": "https://shipcheck-5mr3.onrender.com/",
+    "description": "Zero-setup pre-launch QA and GEO (/llms.txt) auditor for web apps."
+  }
+  </script>
   <style>
     :root { --bg:#09090b; --card:#18181b; --border:#27272a; --text:#f4f4f5; --muted:#a1a1aa; --emerald:#10b981; --amber:#f59e0b; --rose:#f43f5e; }
     * { box-sizing: border-box; }
@@ -38,9 +54,9 @@
 <body>
   <div class="wrap">
     <header>
-      <span class="badge">Zero-Setup Launch QA</span>
+      <span class="badge">Zero-Setup Launch &amp; GEO QA</span>
       <h1>ShipCheck</h1>
-      <p class="lead">Paste your vibe-coded web app URL. Get an instant 8-point launch audit + copy-paste AI Fix Prompt.</p>
+      <p class="lead">Paste your web app URL. Get an instant SEO + Security + AI-Search (<code>/llms.txt</code> &amp; GEO) audit + AI Fix Prompt.</p>
     </header>
 
     <form id="auditForm" class="bar">
@@ -56,10 +72,20 @@
           <div id="scoreUrl" style="color:var(--muted); font-size:13px;"></div>
         </div>
         <div class="pills">
+          <span class="pill" id="geoPill" style="color:#38bdf8; background:#38bdf81a;">GEO: --/100</span>
           <span class="pill crit" id="critCount">0 Critical</span>
           <span class="pill warn" id="warnCount">0 Warnings</span>
           <span class="pill pass" id="passCount">0 Passed</span>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="score-row" style="margin-bottom:10px;">
+          <strong>AI Search (GEO) Readiness &amp; <code>/llms.txt</code> Draft</strong>
+          <button id="copyLlmsBtn" type="button" class="btn-sm">Copy llms.txt</button>
+        </div>
+        <div id="geoMeta" style="color:var(--muted); font-size:13px; margin-bottom:10px;"></div>
+        <pre id="llmsBox"></pre>
       </div>
 
       <div class="card">
@@ -100,10 +126,18 @@
 
         document.getElementById('scoreNum').textContent = `${data.score}/100 (${data.grade})`;
         document.getElementById('scoreUrl').textContent = `${data.url} • ${data.ttfbMs} ms`;
+        document.getElementById('geoPill').textContent = `GEO: ${data.geo?.score ?? '--'}/100`;
         document.getElementById('critCount').textContent = `${data.summary.critical} Critical`;
         document.getElementById('warnCount').textContent = `${data.summary.warning} Warnings`;
         document.getElementById('passCount').textContent = `${data.summary.passed} Passed`;
         document.getElementById('promptBox').textContent = data.aiFixPrompt;
+
+        const g = data.geo || {};
+        const llmsState = g.llmsTxtFound ? '✅ /llms.txt found' : '⚠️ /llms.txt missing';
+        const botsState = g.blockedAiBots?.length ? `⚠️ Blocked: ${g.blockedAiBots.join(', ')}` : '✅ AI bots allowed';
+        const ldState = g.jsonLdInvalid > 0 ? `❌ ${g.jsonLdInvalid} invalid JSON-LD` : (g.jsonLdValid > 0 ? `✅ JSON-LD (${g.jsonLdTypes.join(', ') || 'Valid'})` : '⚠️ No JSON-LD');
+        document.getElementById('geoMeta').textContent = `${llmsState}  •  ${botsState}  •  ${ldState}`;
+        document.getElementById('llmsBox').textContent = g.llmsTxtDraft || '';
 
         const list = document.getElementById('issuesList');
         list.innerHTML = '';
@@ -113,7 +147,13 @@
           data.issues.forEach((iss) => {
             const div = document.createElement('div');
             div.className = `issue ${iss.severity}`;
-            div.innerHTML = `<strong>[${iss.category}] ${iss.title}</strong><div style="color:var(--muted); font-size:13px;">${iss.detail}</div>`;
+            const strong = document.createElement('strong');
+            strong.textContent = `[${iss.category}] ${iss.title}`;
+            const detailDiv = document.createElement('div');
+            detailDiv.style.cssText = 'color:var(--muted); font-size:13px;';
+            detailDiv.textContent = iss.detail;
+            div.appendChild(strong);
+            div.appendChild(detailDiv);
             list.appendChild(div);
           });
         }
@@ -131,6 +171,12 @@
       await navigator.clipboard.writeText(document.getElementById('promptBox').textContent);
       document.getElementById('copyPromptBtn').textContent = 'Copied!';
       setTimeout(() => (document.getElementById('copyPromptBtn').textContent = 'Copy Prompt'), 1500);
+    });
+
+    document.getElementById('copyLlmsBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('llmsBox').textContent);
+      document.getElementById('copyLlmsBtn').textContent = 'Copied!';
+      setTimeout(() => (document.getElementById('copyLlmsBtn').textContent = 'Copy llms.txt'), 1500);
     });
   </script>
 </body>

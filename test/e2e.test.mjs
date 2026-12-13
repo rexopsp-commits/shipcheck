@@ -5,6 +5,11 @@ import { createServer } from '../src/server.js';
 
 test('E2E: ShipCheck audits live local fixture pages including 404 asset detection', async () => {
   const fixture = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('User-agent: GPTBot\nDisallow: /\n');
+      return;
+    }
     if (req.url === '/broken') {
       res.writeHead(200, { 'Content-Type': 'text/html' });
       res.end('<html><body><img src="/missing.png"></body></html>');
@@ -24,6 +29,11 @@ test('E2E: ShipCheck audits live local fixture pages including 404 asset detecti
   try {
     const health = await fetch(`http://127.0.0.1:${appPort}/health`).then((r) => r.json());
     assert.equal(health.ok, true);
+    assert.equal(health.version, '1.1.0');
+
+    const llmsRes = await fetch(`http://127.0.0.1:${appPort}/llms.txt`);
+    assert.equal(llmsRes.status, 200);
+    assert.ok((await llmsRes.text()).includes('# ShipCheck'));
 
     const auditRes = await fetch(`http://127.0.0.1:${appPort}/api/audit`, {
       method: 'POST',
@@ -34,6 +44,7 @@ test('E2E: ShipCheck audits live local fixture pages including 404 asset detecti
     const data = await auditRes.json();
     assert.ok(data.score < 60);
     assert.ok(data.issues.some((i) => i.title.includes('broken asset')));
+    assert.deepEqual(data.geo.blockedAiBots, ['GPTBot']);
     assert.ok(data.aiFixPrompt.includes('missing.png'));
   } finally {
     fixture.close();

@@ -1,6 +1,6 @@
 {
   "name": "shipcheck",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pre-launch automated QA & AI-fix-prompt auditor for vibe-coded web apps.",
   "type": "module",
   "scripts": {
