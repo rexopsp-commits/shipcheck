@@ -35,6 +35,13 @@ test('E2E: ShipCheck audits live local fixture pages including 404 asset detecti
     assert.equal(llmsRes.status, 200);
     assert.ok((await llmsRes.text()).includes('# ShipCheck'));
 
+    const ogRes = await fetch(`http://127.0.0.1:${appPort}/og.png`);
+    assert.equal(ogRes.status, 200);
+    assert.ok((ogRes.headers.get('content-type') || '').includes('image/png'));
+    const ogBuf = Buffer.from(await ogRes.arrayBuffer());
+    assert.ok(ogBuf.length > 1000);
+    assert.deepEqual([...ogBuf.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+
     const auditRes = await fetch(`http://127.0.0.1:${appPort}/api/audit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

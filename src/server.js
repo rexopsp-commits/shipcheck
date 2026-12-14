@@ -57,6 +57,17 @@ export function createServer({ allowLocal = process.env.ALLOW_LOCAL_AUDIT === '1
       return;
     }
 
+    if (req.method === 'GET' && reqUrl.pathname === '/og.png') {
+      const png = await fs.readFile(path.join(PUBLIC_DIR, 'og.png'));
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'public, max-age=86400',
+        ...SEC_HEADERS,
+      });
+      res.end(png);
+      return;
+    }
+
     if (req.method === 'GET' && reqUrl.pathname === '/') {
       const html = await fs.readFile(path.join(PUBLIC_DIR, 'index.html'), 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...SEC_HEADERS });
